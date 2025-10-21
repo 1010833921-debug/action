@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>小组积分管理系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent; /* 消除点击高亮 */
+        }
+        
+        body {
+            font-family: 'Arial', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 10px;
+            touch-action: manipulation; /* 优化触摸操作 */
+        }
+        
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(90deg, #4b6cb7 0%, #182848 100%);
+            color: white;
+            padding: 20px 15px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 1.8em;
+            margin-bottom: 5px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 1em;
+        }
+        
+        .content {
+            padding: 15px;
+        }
+        
+        .scores-section {
+            margin-bottom: 20px;
+        }
+        
+        .section-title {
+            font-size: 1.3em;
+            color: #333;
+            margin: 15px 0 10px 0;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #4b6cb7;
+        }
+        
+        .scores-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        
+        .score-card {
+            background: linear-gradient(145deg, #ffffff, #f0f0f0);
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            transition: all 0.2s ease;
+            cursor: pointer;
+            user-select: none; /* 防止文字选择 */
+        }
+        
+        .score-card:active {
+            transform: scale(0.98); /* 点击时的缩放效果 */
+        }
+        
+        .score-card.selected {
+            background: linear-gradient(145deg, #4b6cb7, #3a5ca0);
+            color: white;
+            transform: scale(1.02);
+        }
+        
+        .group-name {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        
+        .group-score {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #4b6cb7;
+        }
+        
+        .score-card.selected .group-score {
+            color: white;
+        }
+        
+        .controls-section {
+            margin-bottom: 20px;
+        }
+        
+        .control-group {
+            margin-bottom: 20px;
+        }
+        
+        .buttons-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .group-buttons, .score-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+        
+        .score-buttons {
+            grid-template-columns: repeat(5, 1fr);
+        }
+        
+        .group-btn, .score-btn {
+            padding: 16px 10px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: bold;
+            user-select: none;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .group-btn {
+            background: linear-gradient(145deg, #6a82fb, #fc5c7d);
+            color: white;
+        }
+        
+        .score-btn {
+            background: linear-gradient(145deg, #56ab2f, #a8e063);
+            color: white;
+        }
+        
+        .group-btn:active, .score-btn:active {
+            transform: scale(0.95);
+            opacity: 0.9;
+        }
+        
+        .group-btn.selected {
+            background: linear-gradient(145deg, #ff8a00, #da1b60);
+            box-shadow: 0 0 12px rgba(218, 27, 96, 0.6);
+        }
+        
+        .history-section {
+            margin-top: 20px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+            font-size: 0.9em;
+        }
+        
+        th, td {
+            padding: 12px 8px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        th {
+            background-color: #4b6cb7;
+            color: white;
+            font-weight: bold;
+        }
+        
+        tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        
+        .action-btn {
+            padding: 14px 20px;
+            font-size: 1em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: bold;
+            color: white;
+            min-height: 50px;
+            flex: 1;
+            max-width: 200px;
+            user-select: none;
+        }
+        
+        .action-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .reset-btn {
+            background: linear-gradient(145deg, #ff416c, #ff4b2b);
+        }
+        
+        .clear-btn {
+            background: linear-gradient(145deg, #4A00E0, #8E2DE2);
+        }
+        
+        .export-btn {
+            background: linear-gradient(145deg, #11998e, #38ef7d);
+        }
+        
+        .instructions {
+            background-color: #e3f2fd;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-size: 0.9em;
+            color: #1976d2;
+        }
+        
+        @media (min-width: 768px) {
+            .group-buttons {
+                grid-template-columns: repeat(5, 1fr);
+            }
+            .score-buttons {
+                grid-template-columns: repeat(10, 1fr);
+            }
+            .action-btn {
+                max-width: 150px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>小组积分系统</h1>
+            <p>点击小组选择，再点分数加分</p>
+        </div>
+        
+        <div class="content">
+            <div class="instructions">
+                <strong>使用说明：</strong><br>
+                1. 点击小组选择当前加分组<br>
+                2. 点击分数为选中组加分<br>
+                3. 所有操作自动保存
+            </div>
+            
+            <div class="scores-section">
+                <h2 class="section-title">小组积分</h2>
+                <div class="scores-grid" id="scoresGrid">
+                    <!-- 小组积分卡片将通过JavaScript生成 -->
+                </div>
+            </div>
+            
+            <div class="controls-section">
+                <div class="control-group">
+                    <h2 class="section-title">选择小组</h2>
+                    <div class="buttons-container">
+                        <div class="group-buttons" id="groupButtons">
+                            <!-- 小组按钮将通过JavaScript生成 -->
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <h2 class="section-title">选择得分 (1-10分)</h2>
+                    <div class="buttons-container">
+                        <div class="score-buttons" id="scoreButtons">
+                            <!-- 分数按钮将通过JavaScript生成 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="action-buttons">
+                <button class="action-btn reset-btn" onclick="resetScores()">重置积分</button>
+                <button class="action-btn clear-btn" onclick="clearHistory()">清空记录</button>
+                <button class="action-btn export-btn" onclick="exportHistory()">导出数据</button>
+            </div>
+            
+            <div class="history-section">
+                <h2 class="section-title">历史记录</h2>
+                <table id="historyTable">
+                    <thead>
+                        <tr>
+                            <th>时间</th>
+                            <th>小组</th>
+                            <th>得分</th>
+                            <th>总分</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyBody">
+                        <!-- 历史记录将通过JavaScript生成 -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 初始化数据
+        let groups = {
+            "第一组": 0,
+            "第二组": 0,
+            "第三组": 0,
+            "第四组": 0,
+            "第五组": 0
+        };
+        
+        let history = [];
+        let selectedGroup = "第一组";
+        
+        // 加载数据
+        function loadData() {
+            const savedData = localStorage.getItem('scoreTrackerData');
+            if (savedData) {
+                const data = JSON.parse(savedData);
+                groups = data.groups || groups;
+                history = data.history || [];
+            }
+            updateDisplay();
+        }
+        
+        // 保存数据
+        function saveData() {
+            const data = {
+                groups: groups,
+                history: history
+            };
+            localStorage.setItem('scoreTrackerData', JSON.stringify(data));
+        }
+        
+        // 更新显示
+        function updateDisplay() {
+            // 更新小组积分显示
+            const scoresGrid = document.getElementById('scoresGrid');
+            scoresGrid.innerHTML = '';
+            
+            for (const [groupName, score] of Object.entries(groups)) {
+                const card = document.createElement('div');
+                card.className = `score-card ${selectedGroup === groupName ? 'selected' : ''}`;
+                card.ontouchstart = () => selectGroup(groupName); // 移动端触摸事件
+                card.onclick = () => selectGroup(groupName); // 兼容桌面端点击事件
+                
+                card.innerHTML = `
+                    <div class="group-name">${groupName}</div>
+                    <div class="group-score">${score}分</div>
+                `;
+                
+                scoresGrid.appendChild(card);
+            }
+            
+            // 更新小组选择按钮
+            const groupButtons = document.getElementById('groupButtons');
+            groupButtons.innerHTML = '';
+            
+            for (const groupName of Object.keys(groups)) {
+                const btn = document.createElement('button');
+                btn.className = `group-btn ${selectedGroup === groupName ? 'selected' : ''}`;
+                btn.textContent = groupName;
+                btn.ontouchstart = () => selectGroup(groupName); // 移动端触摸事件
+                btn.onclick = () => selectGroup(groupName); // 兼容桌面端点击事件
+                
+                groupButtons.appendChild(btn);
+            }
+            
+            // 更新历史记录表
+            const historyBody = document.getElementById('historyBody');
+            historyBody.innerHTML = '';
+            
+            // 反向显示，最新的在上面
+            const reversedHistory = [...history].reverse();
+            reversedHistory.forEach(record => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${record.time.substring(5, 10)}<br>${record.time.substring(11, 16)}</td>
+                    <td>${record.group}</td>
+                    <td>+${record.score}</td>
+                    <td>${record.total}</td>
+                `;
+                historyBody.appendChild(row);
+            });
+            
+            saveData();
+        }
+        
+        // 选择小组
+        function selectGroup(groupName) {
+            selectedGroup = groupName;
+            updateDisplay();
+        }
+        
+        // 添加积分
+        function addScore(score) {
+            groups[selectedGroup] += score;
+            
+            // 记录历史
+            const now = new Date();
+            const timestamp = now.getFullYear() + '-' + 
+                             String(now.getMonth() + 1).padStart(2, '0') + '-' + 
+                             String(now.getDate()).padStart(2, '0') + ' ' +
+                             String(now.getHours()).padStart(2, '0') + ':' + 
+                             String(now.getMinutes()).padStart(2, '0') + ':' + 
+                             String(now.getSeconds()).padStart(2, '0');
+            
+            history.push({
+                time: timestamp,
+                group: selectedGroup,
+                score: score,
+                total: groups[selectedGroup]
+            });
+            
+            updateDisplay();
+        }
+        
+        // 重置积分
+        function resetScores() {
+            if (confirm('确定要重置所有小组的积分吗？历史记录将保留。')) {
+                for (const group in groups) {
+                    groups[group] = 0;
+                }
+                updateDisplay();
+            }
+        }
+        
+        // 清空历史
+        function clearHistory() {
+            if (confirm('确定要清空所有历史记录吗？积分不会被重置。')) {
+                history = [];
+                updateDisplay();
+            }
+        }
+        
+        // 导出历史
+        function exportHistory() {
+            if (history.length === 0) {
+                alert('没有历史记录可导出');
+                return;
+            }
+            
+            const data = {
+                groups: groups,
+                history: history
+            };
+            
+            const dataStr = JSON.stringify(data, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            
+            const exportFileDefaultName = `积分历史_${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.json`;
+            
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+        }
+        
+        // 初始化页面
+        document.addEventListener('DOMContentLoaded', function() {
+            // 创建分数按钮 (1-10)
+            const scoreButtons = document.getElementById('scoreButtons');
+            for (let i = 1; i <= 10; i++) {
+                const btn = document.createElement('button');
+                btn.className = 'score-btn';
+                btn.textContent = `${i}分`;
+                btn.ontouchstart = () => addScore(i); // 移动端触摸事件
+                btn.onclick = () => addScore(i); // 兼容桌面端点击事件
+                
+                scoreButtons.appendChild(btn);
+            }
+            
+            // 加载数据
+            loadData();
+        });
+    </script>
+</body>
+</html>
+
+
+
